@@ -445,3 +445,120 @@ necessarily produce an accurate reconstruction from noisy data.
 
 **Reference:** Week 1 — Lecture notes, §1.1–1.2, pp. 3–6;
 §2.1, p. 9; Appendix B, pp. 49–50.
+
+## Task 1e – Truncated Singular Value Decomposition (TSVD)
+
+The objective is to reduce noise amplification and obtain
+a more stable reconstruction using Truncated SVD (TSVD)
+as a regularization method.
+
+TSVD uses the existing SVD decomposition and excludes small
+singular values that strongly amplify measurement noise.
+
+#### 1. Truncated SVD (TSVD)
+
+Unlike the standard pseudoinverse, TSVD excludes small singular
+values that strongly amplify measurement noise.
+
+$$
+A_\tau^\dagger=V\Sigma_\tau^\dagger U^T
+$$
+
+The truncated inverse singular values are defined as:
+
+$$
+(\Sigma_\tau^\dagger)_{jj}=
+\begin{cases}
+1/\sigma_j & \sigma_j>\tau\\
+0 & \sigma_j\leq\tau
+\end{cases}
+$$
+
+The threshold $\tau$ is the regularization parameter.
+
+#### 2. Truncation Thresholds
+
+The assignment requires four different thresholds:
+
+| Case | Threshold | Retained singular values |
+|---|---:|---|
+| I | 0.0003 | $\sigma_j>0.0003$ |
+| II | 0.003 | $\sigma_j>0.003$ |
+| III | 0.03 | $\sigma_j>0.03$ |
+| IV | 0.3 | $\sigma_j>0.3$ |
+
+Since the smallest singular value is approximately 0.000381,
+the first threshold does not remove any singular values.
+Therefore, it produces the same noisy reconstruction as Task 1d.
+
+#### 3. Regularized Reconstruction
+
+For each threshold, reconstruct the derivative using the
+truncated pseudoinverse:
+
+$$
+f_\tau=A_\tau^\dagger y_{\text{noisy}}
+$$
+
+All four reconstructions must use the same noisy data
+generated in Task 1c.
+
+#### 4. Plotting and Comparison
+
+Plot five curves in a single figure:
+
+- Ground truth derivative.
+- Four TSVD reconstructions, one for each threshold.
+
+Exclude the first reconstructed component when plotting
+to align the reconstructions with the measurement grid.
+
+#### 5. Regularization Trade-off
+
+Increasing the threshold reduces noise amplification but
+may also remove useful information.
+
+| Threshold | Noise amplification | Information loss |
+|---|---|---|
+| Small | High | Low |
+| Moderate | Reduced | Moderate |
+| Large | Low | High |
+
+This is known as the bias–variance trade-off.
+
+The goal is to find a balance between noise reduction
+and information preservation.
+
+#### 6. Task 1e – Workflow
+
+```mermaid
+flowchart TD
+    A["Existing SVD: U, Σ, Vᵀ"]
+    B["Define four truncation thresholds"]
+    C["Discard singular values ≤ threshold"]
+    D["Construct truncated pseudoinverse"]
+    E["Existing noisy data"]
+    F["Compute four TSVD reconstructions"]
+    G["Ground truth derivative"]
+    H["Plot all five curves"]
+    I["Compare reconstruction quality"]
+
+    A --> C
+    B --> C --> D --> F
+    E --> F
+    F --> H
+    G --> H
+    H --> I
+```
+
+**Key idea:** Regularization improves reconstruction stability
+by sacrificing some information to reduce noise amplification.
+
+**Reference:** Lecture notes, §1.2, pp. 6;
+§2.2 – Truncated SVD, p. 12.
+
+---
+---
+---
+---
+---
