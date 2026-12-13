@@ -290,3 +290,158 @@ flowchart TD
     A --> B --> C --> E --> F
     D --> E
 ```
+
+## Task 1d – Minimum-Norm Solutions
+
+The objective is to reconstruct the derivative of the original
+function using both noise-free and noisy data, and investigate
+the instability of the inverse problem.
+
+#### 1. Forward vs. Inverse Problem
+
+| Forward Problem | Inverse Problem |
+|---|---|
+| Integration | Differentiation |
+| Given the original function | Given the measured data |
+| $y \approx Af$ | $f^\dagger=A^\dagger y$ |
+| 81 unknown values → 80 measurements | 80 measurements → 81 reconstructed values |
+
+#### 2. Analytical Derivative
+
+The analytical derivative is calculated using the Product Rule
+and Chain Rule.
+
+Given:
+
+$$
+g(t)=\sin(kt)e^{\sin((k+2)t)}
+$$
+
+The true derivative is:
+
+$$
+g'(t)=e^{\sin((k+2)t)}
+\left[k\cos(kt)+(k+2)\sin(kt)\cos((k+2)t)\right]
+$$
+
+The analytical derivative serves as the ground truth for
+evaluating the quality of the reconstructions.
+
+#### 3. Inverse Reconstruction
+
+We use the Moore–Penrose pseudoinverse calculated in Task 1b
+to reconstruct the derivative.
+
+$$
+f^\dagger=A^\dagger y
+$$
+
+| Reconstruction | Formula |
+|---|---|
+| Noise-free | $f^\dagger_{\text{clean}}=A^\dagger y_{\text{clean}}$ |
+| Noisy | $f^\dagger_{\text{noisy}}=A^\dagger y_{\text{noisy}}$ |
+
+Both reconstructions use the same pseudoinverse but different
+input data.
+
+#### 4. Minimum-Norm Solution
+
+Since $A$ has 80 rows, 81 columns, and full row rank,
+the system has infinitely many solutions.
+
+The pseudoinverse selects the solution with the smallest
+Euclidean norm:
+
+$$
+f^\dagger=\underset{Af=y}{\arg\min}\|f\|_2
+$$
+
+For example, the equation $x_1+x_2=4$ has infinitely many
+solutions, but $(2,2)$ is the minimum-norm solution.
+
+#### 5. Discretization Error
+
+Even with noise-free data, the reconstructed derivative
+may differ from the analytical derivative because:
+
+- The trapezoidal rule approximates the integration operator.
+- The minimum-norm solution is not necessarily the true solution.
+- Information in the null space cannot be recovered from the data.
+
+#### 6. Noise Amplification
+
+Applying the pseudoinverse to noisy data gives:
+
+$$
+f^\dagger_{\text{noisy}}
+=A^\dagger y_{\text{clean}}+A^\dagger\eta
+$$
+
+The propagated noise is:
+
+$$
+A^\dagger\eta
+=\sum_{j=1}^{80}\frac{u_j^T\eta}{\sigma_j}v_j
+$$
+
+Small singular values amplify the corresponding noise components.
+
+For our matrix:
+
+$$
+\sigma_{\min}\approx0.000381
+$$
+
+The maximum noise amplification factor is approximately:
+
+$$
+\frac{1}{\sigma_{\min}}\approx2625
+$$
+
+#### 7. Ill-Posedness
+
+Small measurement errors can cause large reconstruction errors.
+
+The continuous inverse problem is ill-posed, while its
+discretized version is ill-conditioned.
+
+This explains why regularization is needed to obtain
+more stable reconstructions from noisy data.
+
+#### 8. Dimension Alignment
+
+| Variable | Shape |
+|---|---:|
+| Measurement points | 80 |
+| Noise-free data | 80 |
+| Noisy data | 80 |
+| Pseudoinverse | 81 × 80 |
+| Reconstructed derivative | 81 |
+
+The reconstruction includes the point $t_0=0$, whereas
+the measurement grid starts at $t_1$.
+
+Therefore, we exclude the first reconstructed value when
+plotting against the measurement points.
+
+#### 9. Task 1d – Workflow
+
+```mermaid
+flowchart TD
+    A["Ground Truth: g(t)"] --> B["Analytical derivative: g'(t)"]
+    C["Clean data"] --> D["Minimum-norm reconstruction"]
+    E["Noisy data"] --> F["Minimum-norm reconstruction"]
+    H["Moore–Penrose pseudoinverse"] --> D
+    H --> F
+    B --> G["Plot and compare"]
+    D --> G
+    F --> G
+    G --> I["Observe noise amplification"]
+    I --> J["Understand the need for regularization"]
+```
+
+**Key idea:** A mathematically correct pseudoinverse does not
+necessarily produce an accurate reconstruction from noisy data.
+
+**Reference:** Week 1 — Lecture notes, §1.1–1.2, pp. 3–6;
+§2.1, p. 9; Appendix B, pp. 49–50.
