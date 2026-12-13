@@ -562,3 +562,225 @@ by sacrificing some information to reduce noise amplification.
 ---
 ---
 ---
+### Task 2a – Construction of the Forward Operator
+
+The objective is to discretize the modified heat equation
+and construct a matrix that maps the initial heat distribution
+to the final heat distribution.
+
+#### 1. Modified Heat Equation
+
+$$
+\frac{\partial u}{\partial t}
+=\frac{\partial^2u}{\partial x^2}-u
+$$
+
+- $\partial_t u$: Temperature change over time.
+- $\partial_{xx}u$: Heat diffusion.
+- $-u$: Additional damping.
+
+#### 2. Initial and Boundary Conditions
+
+Initial condition:
+
+$$
+u(x,0)=f(x)
+$$
+
+Dirichlet boundary conditions:
+
+$$
+u(0,t)=u(\pi,t)=0
+$$
+
+| Boundary Condition | Fixed Quantity |
+|---|---|
+| Dirichlet | Function value |
+| Neumann | Derivative value |
+
+#### 3. Spatial Discretization
+
+Divide the interval $[0,\pi]$ into $N=99$ intervals.
+
+$$
+h=\frac{\pi}{N},\qquad x_j=jh
+$$
+
+- Total grid points: 100.
+- Interior points: 98.
+- Measurement points: 99.
+
+The discrete temperature is represented by:
+
+$$
+U_j(t)=u(x_j,t)
+$$
+
+#### 4. Finite Difference Method
+
+Approximate the second spatial derivative using the
+central finite difference formula:
+
+$$
+\partial_{xx}u(x_j,t)\approx
+\frac{U_{j-1}-2U_j+U_{j+1}}{h^2}
+$$
+
+#### 5. Conversion of PDE to ODE
+
+Substitute the finite difference approximation into the PDE
+at the interior grid points:
+
+$$
+\frac{dU_j}{dt}
+=\frac{U_{j-1}}{h^2}
++\left(-\frac{2}{h^2}-1\right)U_j
++\frac{U_{j+1}}{h^2}
+$$
+
+The resulting system can be written in matrix form:
+
+$$
+\frac{dU}{dt}=BU
+$$
+
+#### 6. Tridiagonal Matrix
+
+The interior matrix contains three nonzero diagonals:
+
+| Diagonal | Value |
+|---|---|
+| Main diagonal | $-2/h^2-1$ |
+| Upper diagonal | $1/h^2$ |
+| Lower diagonal | $1/h^2$ |
+
+The additional $-1$ comes from the damping term in the PDE.
+
+Boundary handling requires special attention because
+the assignment includes $x_N=\pi$ in the state vector,
+although its temperature is fixed at zero.
+
+#### 7. Matrix Exponential
+
+The solution of the ODE system is:
+
+$$
+U(t)=e^{tB}F
+$$
+
+At the final time $T=0.1$:
+
+$$
+U(T)=e^{TB}F
+$$
+
+Use `scipy.linalg.expm()` to calculate the matrix exponential.
+
+#### 8. Forward Operator
+
+Define the forward operator as:
+
+$$
+A=e^{TB}
+$$
+
+The final discrete forward model is:
+
+$$
+U(T)=AF
+$$
+
+| Matrix / Vector | Dimensions |
+|---|---|
+| B | 99 × 99 |
+| A | 99 × 99 |
+| F | 99 × 1 |
+| U(T) | 99 × 1 |
+
+#### 9. Task 2a – Workflow
+
+```mermaid
+flowchart TD
+    A["Modified Heat Equation"]
+    B["Define spatial grid"]
+    C["Apply Dirichlet boundary conditions"]
+    D["Approximate second derivative using finite differences"]
+    E["Convert PDE to ODE system"]
+    F["Construct tridiagonal matrix B"]
+    G["Compute matrix exponential: A = exp(TB)"]
+    H["Forward model: U(T) = AF"]
+
+    A --> B --> C --> D --> E --> F --> G --> H
+```
+
+**Key idea:** Convert a continuous PDE into a discrete linear
+forward model that can later be used to solve the inverse problem.
+
+**Reference:** Week 1 — Lecture notes, §1.3,
+Inverse Heat Equation, pp. 6–8.
+
+### From CODE:
+
+#### Interior Points
+
+```python
+x_interior = x[1:-1]
+```
+
+Slicing removes the first and last elements of the spatial grid.
+
+$$
+x_{\text{interior}}=[x_1,x_2,\ldots,x_{98}]
+$$
+
+This leaves 98 interior points.
+
+**Why do we need interior points?**
+
+The heat equation is discretized using the Finite Difference Method
+at the interior points because the temperature at the boundary
+points is already known.
+
+#### Boundary Points
+
+```python
+x_boundary = x[[0, -1]]
+```
+
+Selects the first and last elements of the spatial grid.
+
+$$
+x_{\text{boundary}}=[0,\pi]
+$$
+
+**Why do we need boundary points?**
+
+Boundary points are identified separately to correctly apply
+the Dirichlet boundary conditions:
+
+$$
+u(0,t)=u(\pi,t)=0
+$$
+
+Their temperature values are fixed and do not need to be solved
+using the heat equation.
+
+Separating interior and boundary points helps construct
+the discrete forward operator correctly.
+
+#### Difference Between Matrix B and Matrix A
+
+| Matrix | Purpose | Mathematical Representation |
+|---|---|---|
+| $B$ | Describes the instantaneous rate of temperature change. | $\frac{dU}{dt}=BU$ |
+| $A$ | Maps the initial temperature distribution directly to the final temperature distribution. | $U(T)=AF$ |
+
+The forward operator $A$ is obtained from $B$ using the matrix exponential:
+
+$$
+A=e^{TB}
+$$
+
+**Key idea:** Matrix $B$ describes how temperature changes over time,
+while matrix $A$ describes the overall effect of heat evolution
+from the initial time to the final time $T$.
