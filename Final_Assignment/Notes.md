@@ -851,3 +851,348 @@ an ill-posed inverse problem.
 No inverse reconstruction or regularization is performed
 at this stage.
 
+## Task 2c (Second) – Tikhonov Regularization
+
+The objective is to reconstruct the initial heat distributions
+from two noisy datasets using Tikhonov Regularization and
+select appropriate regularization parameters using the
+Morozov Discrepancy Principle.
+
+#### 1. Why Regularization Is Needed
+
+The forward model is:
+
+$$
+y=AF+\eta
+$$
+
+Heat diffusion suppresses fine details of the initial temperature
+distribution. Direct inversion strongly amplifies measurement noise.
+
+Regularization is used to obtain a more stable reconstruction.
+
+#### 2. Tikhonov Regularization
+
+Tikhonov Regularization minimizes the following objective function:
+
+$$
+J_\alpha(F)=\|AF-y\|_2^2+\alpha\|F\|_2^2
+$$
+
+| Term | Purpose |
+|---|---|
+| $\|AF-y\|_2^2$ | Data Fidelity Term |
+| $\alpha\|F\|_2^2$ | Regularization Term |
+| $\alpha$ | Regularization Parameter |
+
+#### 3. Data Fidelity Term
+
+$$
+\|AF-y\|_2^2
+$$
+
+Measures how closely the predicted data ($AF$) match the
+measured data ($y$).
+
+A smaller value means a better fit to the measurements,
+but fitting noisy data too closely can lead to overfitting.
+
+#### 4. Regularization Term
+
+$$
+\alpha\|F\|_2^2
+$$
+
+Penalizes solutions with excessively large norms and helps
+control noise amplification.
+
+This is called **Zero-Order Tikhonov Regularization** because
+it penalizes the solution itself rather than its derivatives.
+
+#### 5. Regularization Parameter
+
+The parameter $\alpha$ controls the balance between
+data fidelity and regularization.
+
+| Alpha | Data Fitting | Regularization |
+|---|---|---|
+| Small | Strong | Weak |
+| Moderate | Balanced | Balanced |
+| Large | Weak | Strong |
+
+- Too small: Noise amplification (Underregularization).
+- Too large: Information loss (Overregularization).
+
+This balance is known as the **Bias–Variance Trade-off**.
+
+#### 6. Mathematical Derivation of the Tikhonov Solution
+
+Minimize the objective function:
+
+$$
+F_\alpha=\arg\min_F J_\alpha(F)
+$$
+
+Calculate the gradient:
+
+$$
+\nabla J_\alpha(F)=2A^T(AF-y)+2\alpha F
+$$
+
+Set the gradient equal to zero:
+
+$$
+A^TAF-A^Ty+\alpha F=0
+$$
+
+Rearrange to obtain the normal equations:
+
+$$
+(A^TA+\alpha I)F_\alpha=A^Ty
+$$
+
+The unconstrained Tikhonov solution is:
+
+$$
+F_\alpha=(A^TA+\alpha I)^{-1}A^Ty
+$$
+
+In Python, use `np.linalg.solve()` instead of explicitly
+calculating the matrix inverse.
+
+#### 7. TSVD vs. Tikhonov Regularization
+
+Both methods reduce noise amplification but use different
+filtering strategies.
+
+| Property | TSVD | Tikhonov |
+|---|---|---|
+| Filtering | Hard filtering | Soft filtering |
+| Small singular-value components | Removed | Gradually suppressed |
+| Parameter | Threshold $\tau$ | Parameter $\alpha$ |
+
+The standard pseudoinverse uses the coefficient:
+
+$$
+\frac{1}{\sigma_j}
+$$
+
+Tikhonov replaces it with:
+
+$$
+\frac{\sigma_j}{\sigma_j^2+\alpha}
+$$
+
+Therefore, small singular values no longer cause
+uncontrolled noise amplification.
+
+#### 8. Residual
+
+The residual is the difference between the predicted
+and measured data.
+
+$$
+r=AF_\alpha-y
+$$
+
+The residual norm is:
+
+$$
+r(\alpha)=\|AF_\alpha-y\|_2
+$$
+
+| Quantity | Formula |
+|---|---|
+| Residual norm | $\|AF_\alpha-y\|_2$ |
+| Reconstruction error | $\|F_\alpha-F_{\text{true}}\|_2$ |
+
+The residual can be calculated without knowing the true solution.
+
+#### 9. Morozov Discrepancy Principle
+
+The Morozov Discrepancy Principle selects the regularization
+parameter based on the noise level.
+
+The idea is to avoid fitting the measurements more accurately
+than the noise level justifies.
+
+$$
+\|AF_\alpha-y\|_2\approx\delta
+$$
+
+For this assignment:
+
+$$
+\sigma=0.01,\qquad N=99
+$$
+
+The theoretical root-mean-square noise norm is:
+
+$$
+\delta=\sigma\sqrt{N}
+=0.01\sqrt{99}
+\approx0.099499
+$$
+
+Increasing $\alpha$ generally increases the residual norm.
+
+#### 10. Selecting Alpha
+
+The assignment provides 20 logarithmically spaced
+candidate parameters:
+
+```python
+alphas = np.logspace(-1, -6, num=20)
+```
+
+For each candidate alpha:
+
+1. Compute the Tikhonov solution.
+2. Calculate the residual norm.
+3. Compare the residual norm with the target noise level.
+
+Select the parameter that approximately satisfies
+the Morozov Discrepancy Principle:
+
+$$
+\alpha_*=\arg\min_\alpha
+\left|\|AF_\alpha-y\|_2-\delta\right|
+$$
+
+Refine the parameter search if necessary.
+
+The parameter selection is performed separately for
+the datasets `y1` and `y2`.
+
+#### 11. Dirichlet Boundary Conditions
+
+The reconstructed initial temperature must satisfy:
+
+$$
+f(0)=f(\pi)=0
+$$
+
+Our 99-component state includes 98 interior values and
+the right boundary value.
+
+The right boundary component must remain zero:
+
+$$
+F_{99}=0
+$$
+
+To enforce this constraint, use the interior columns
+of the forward operator:
+
+$$
+A_{\text{int}}=A[:,\,0:98]
+$$
+
+Solve the Tikhonov problem for the 98 interior unknowns:
+
+$$
+(A_{\text{int}}^TA_{\text{int}}+\alpha I_{98})
+F_{\text{int}}=A_{\text{int}}^Ty
+$$
+
+Append the zero boundary value to obtain the full
+99-component reconstruction.
+
+All 99 measurements must be included in the residual
+calculation, including the noisy right boundary observation.
+
+Note: This constrained formulation is our implementation
+choice to preserve the physical boundary conditions.
+
+#### 12. Workflow
+
+```mermaid
+flowchart TD
+    A["Existing forward operator A"]
+    B["Noisy datasets y1 and y2"]
+    C["Tikhonov functional"]
+    D["Candidate alpha values"]
+    E["Solve Tikhonov system for each alpha"]
+    F["Calculate residuals"]
+    G["Noise level: δ = 0.0995"]
+    H["Morozov discrepancy principle"]
+    I["Select optimal alpha for each dataset"]
+    J["Final reconstructions"]
+    K["Compare with reference function"]
+
+    A --> C
+    B --> C
+    C --> E
+    D --> E
+    E --> F
+    F --> H
+    G --> H
+    H --> I --> J --> K
+```
+
+#### 13. Implementation Steps
+
+| Step | Description |
+|---:|---|
+| 1 | Mathematical Derivation of Tikhonov Regularization |
+| 2 | Implementation of Tikhonov Solver |
+| 3 | Regularization Parameters and Noise Level |
+| 4 | Morozov Discrepancy Principle |
+| 5 | Final Reconstruction of Both Datasets |
+| 6 | Plotting and Comparison of Results |
+| 7 | Verification and Conclusion |
+
+**Key idea:** Tikhonov Regularization provides a stable
+reconstruction, while the Morozov Discrepancy Principle
+provides a method for selecting the regularization parameter.
+
+**Reference:** Week 2 — Lecture notes, §2.1–2.3, pp. 9–14.
+
+### From Code:
+#### Implementation of the Tikhonov Solver
+
+The solver reconstructs the initial heat distribution for
+a given dataset $y$ and regularization parameter $\alpha$.
+
+1. Flatten the measurement data into a one-dimensional array.
+2. Remove the last column of $A$ to enforce the zero boundary condition.
+3. Construct the Tikhonov normal equations:
+
+$$
+(M^TM+\alpha I)z_\alpha=M^Ty
+$$
+
+4. Solve the system using `np.linalg.solve()` instead of
+   explicitly computing the matrix inverse.
+5. Append a zero boundary value to obtain the full reconstruction.
+6. Calculate the residual norm using all 99 measurements:
+
+$$
+r(\alpha)=\|AF_\alpha-y\|_2
+$$
+
+| Output | Description |
+|---|---|
+| `F` | Reconstructed initial temperature (99 values) |
+| `residual_norm` | Difference between predicted and measured data, measured in the Euclidean norm |
+
+#### Solver Workflow
+
+```mermaid
+flowchart TD
+    A["Inputs: A, y, alpha"]
+    B["Flatten measurement data"]
+    C["Remove boundary column from A"]
+    D["Construct Tikhonov normal matrix"]
+    E["Solve for 98 interior values"]
+    F["Append zero boundary value"]
+    G["Calculate residual norm"]
+    H["Return reconstruction and residual norm"]
+
+    A --> B --> C --> D --> E --> F --> G --> H
+```
+
+**Key idea:** The solver computes a regularized reconstruction
+for a given $\alpha$. The residual norm will be used later
+to select an appropriate $\alpha$ using the Morozov
+Discrepancy Principle.
