@@ -784,3 +784,70 @@ $$
 **Key idea:** Matrix $B$ describes how temperature changes over time,
 while matrix $A$ describes the overall effect of heat evolution
 from the initial time to the final time $T$.
+
+
+## Task 2c (First) – Measurement Data and Reference Function
+
+The objective is to visualize the provided noisy measurements
+and the reference initial heat distribution before solving
+the inverse problem.
+
+#### 1. Measurement Data
+
+The assignment provides two noisy datasets, $y_1$ and $y_2$,
+representing the final temperature distributions at $T=0.1$.
+
+Both datasets are plotted together using `x[1:]`, which
+contains 99 measurement points.
+
+The two datasets are very similar, with a maximum pointwise
+difference of 0.032.
+
+#### 2. Reference Initial Heat Distribution
+
+At least one dataset corresponds to the following initial
+temperature distribution:
+
+$$
+f(x)=\frac{1}{10}x(3x-\pi)(4x-3\pi)(x-\pi)
+$$
+
+The reference function satisfies the Dirichlet boundary conditions:
+
+$$
+f(0)=f(\pi)=0
+$$
+
+It is plotted separately using all 100 spatial grid points
+and will serve as a reference for evaluating the reconstructions.
+
+#### 3. Information Loss
+
+Heat diffusion smooths the initial temperature distribution
+and suppresses fine details over time.
+
+Therefore, similar final temperature distributions do not
+necessarily imply similar initial temperature distributions.
+
+#### 4. Workflow
+
+```mermaid
+flowchart TD
+    A["Provided noisy data: y1 and y2"]
+    B["Select 99 measurement points"]
+    C["Plot both datasets together"]
+    D["Define reference function f(x)"]
+    E["Evaluate at all 100 grid points"]
+    F["Plot reference function separately"]
+
+    A --> B --> C
+    D --> E --> F
+```
+
+**Key idea:** Heat diffusion causes information loss, making
+the reconstruction of the initial temperature distribution
+an ill-posed inverse problem.
+
+No inverse reconstruction or regularization is performed
+at this stage.
+
